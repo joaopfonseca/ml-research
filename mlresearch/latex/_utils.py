@@ -375,13 +375,14 @@ def export_table(
         If ``path`` is None, returns the result as a string. Otherwise returns None.
     """
 
+    n_columns = table.shape[1] + (table.index.nlevels if index else 0)
     tex_table = (
         table.to_latex(
             longtable=longtable,
             caption=caption,
             label=label,
             index=index,
-            column_format="c" * table.shape[1],
+            column_format="c" * n_columns,
         )
         .replace(r"\textbackslash ", "\\")
         .replace(r"\{", "{")

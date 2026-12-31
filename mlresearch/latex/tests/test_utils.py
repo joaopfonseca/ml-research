@@ -163,14 +163,22 @@ def test_make_mean_sem_table(sem_vals, make_bold):
         assert (mean_sem.values == table.round(2).astype(str).values).all()
 
 
-def test_export_latex_longtable():
+@pytest.mark.parametrize("table_env", ["longtable", "tabular"])
+@pytest.mark.parametrize(
+    "row_index, show_index, column_format",
+    [
+        (pd.RangeIndex(len(table)), True, "cccc"),
+        (pd.RangeIndex(len(table)), False, "ccc"),
+        (table.index, True, "ccccc"),
+        (table.index, False, "ccc"),
+    ],
+)
+def test_export_table(row_index, show_index, column_format, table_env):
     mean_sem = make_mean_sem_table(table, rng.random((9, 3)), make_bold=True)
-    longtable = export_table(mean_sem, index=True, longtable=True)
-    assert longtable.startswith("\\begin{longtable}{ccc}")
-    assert longtable.endswith("\\end{longtable}\n")
-    assert longtable.count("$\\pm$") == mean_sem.size
+    mean_sem.index = row_index
 
-    tabular = export_table(mean_sem, index=True, longtable=False)
-    assert tabular.startswith("\\begin{tabular}{ccc}")
-    assert tabular.endswith("\\end{tabular}\n")
-    assert tabular.count("$\\pm$") == mean_sem.size
+    latex = export_table(mean_sem, index=show_index, longtable=table_env == "longtable")
+
+    assert latex.startswith(f"\\begin{{{table_env}}}{{{column_format}}}")
+    assert latex.endswith(f"\\end{{{table_env}}}\n")
+    assert latex.count("$\\pm$") == mean_sem.size
